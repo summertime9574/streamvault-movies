@@ -33,6 +33,7 @@ const [serverIndex, setServerIndex] = useState(0);
 const [offlineSrc, setOfflineSrc] = useState<string | null>(null);
 const [useOffline, setUseOffline] = useState(false);
 const [status, setStatus] = useState("Ready");
+const [errorMsg, setErrorMsg] = useState<string | null>(null);
 const [saving, setSaving] = useState(false);
 
 const server = movie.servers[serverIndex] ?? movie.servers[0];
@@ -40,6 +41,7 @@ const server = movie.servers[serverIndex] ?? movie.servers[0];
 useEffect(() => {
 setServerIndex(0);
 setUseOffline(false);
+setErrorMsg(null);
 getOfflineUrl(movie.id).then(setOfflineSrc).catch(() => setOfflineSrc(null));
 }, [movie.id]);
 
@@ -47,9 +49,11 @@ useEffect(() => {
 const video = videoRef.current;
 if (!video) return;
 let hls: Hls | null = null;
+setErrorMsg(null);
 
 if (useOffline && offlineSrc) {
   video.src = offlineSrc;
+  video.load();
   setStatus("Playing from Offline Storage");
   return;
 }
@@ -62,13 +66,17 @@ if (server.streamUrl.endsWith(".m3u8") && Hls.isSupported()) {
   hls.attachMedia(video);
   setStatus(`HLS · ${server.name}`);
   hls.on(Hls.Events.ERROR, (_, data) => {
-    if (data.fatal && serverIndex < movie.servers.length - 1) {
-      setServerIndex((i) => i + 1);
-      setStatus("Switched to backup server");
+    if (data.fatal) {
+      setErrorMsg(`HLS stream error on ${server.name}`);
+      if (serverIndex < movie.servers.length - 1) {
+        setServerIndex((i) => i + 1);
+        setStatus("Switched to backup server");
+      }
     }
   });
 } else {
   video.src = server.streamUrl;
+  video.load();
   setStatus(`${server.name} (${server.quality})`);
 }
 
@@ -80,14 +88,19 @@ return () => {
 const handleDownload = async () => {
 if (!server?.streamUrl) return;
 setSaving(true);
+setErrorMsg(null);
 try {
-  await saveMovieOffline(movie.id, server.streamUrl);
+  const mode = await saveMovieOffline(movie.id, server.streamUrl);
   const localUrl = await getOfflineUrl(movie.id);
-  setOfflineSrc(localUrl);
-  setStatus("Saved for Offline Viewing");
+  if (localUrl) setOfflineSrc(localUrl);
+  setStatus(
+    mode === "indexeddb"
+      ? "Saved for Offline Viewing"
+      : "Added to Queue & Started File Download"
+  );
   onSavedOffline(movie.id);
-} catch {
-  setStatus("Download failed (check source URL / CORS)");
+} catch (err) {
+  setErrorMsg(err instanceof Error ? err.message : "Download failed on this server URL.");
 } finally {
   setSaving(false);
 }
@@ -123,8 +136,22 @@ return (
     </div>
   </div>
 
+  {errorMsg && (
+    <div className="rounded-lg border border-red-500/50 bg-red-950/40 px-3 py-2 text-xs text-red-300">
+      {errorMsg}
+    </div>
+  )}
+
   <div className="aspect-video w-full overflow-hidden rounded-lg bg-black">
-    <video ref={videoRef} controls className="h-full w-full" />
+    <video
+      ref={videoRef}
+      controls
+      playsInline
+      onError={() =>
+        setErrorMsg(`Video failed to load from ${server?.name ?? "selected server"}. Try another server.`)
+      }
+      className="h-full w-full"
+    />
   </div>
 
   <div className="flex flex-wrap items-center gap-2">

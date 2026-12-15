@@ -2,44 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 
 const STARTER_MOVIES = [
 {
-id: "big-buck-bunny",
-title: "Big Buck Bunny (Open Cinema 1080p)",
-overview: "Open-source animated feature streamed across redundant CDN mirrors with offline download support.",
-releaseDate: "2008-05-30",
+id: "local-sample-movie",
+title: "Local Feature Film (Stream & Offline Queue)",
+overview: "Streamed directly from public/videos/sample.mp4 and cached locally in IndexedDB for offline viewing.",
+releaseDate: "2026-12-02",
 isEarlyAccess: false,
 servers: [
   {
-    id: "srv-alpha",
-    name: "Server Alpha (Primary CDN)",
-    quality: "1080p",
-    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    id: "srv-local-primary",
+    name: "Server Alpha (Local Host)",
+    quality: "HD",
+    streamUrl: "/videos/sample.mp4",
   },
   {
-    id: "srv-beta",
-    name: "Server Beta (Backup Mirror)",
-    quality: "720p",
-    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-  },
-],
-},
-{
-id: "sintel-early",
-title: "Sintel (Early Access Showcase)",
-overview: "Blender Open Movie showcase configured for early-release testing and offline browser caching.",
-releaseDate: "2026-12-20",
-isEarlyAccess: true,
-servers: [
-  {
-    id: "srv-sintel-1",
-    name: "Server Alpha (Early Stream)",
-    quality: "1080p",
-    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
-  },
-  {
-    id: "srv-sintel-2",
-    name: "Server Gamma (Low Bandwidth)",
-    quality: "480p",
-    streamUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    id: "srv-local-mirror",
+    name: "Server Beta (Local Mirror)",
+    quality: "HD",
+    streamUrl: "/videos/sample.mp4",
   },
 ],
 },
